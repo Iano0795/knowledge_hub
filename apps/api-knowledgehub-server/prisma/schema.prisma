@@ -1,0 +1,239 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DB_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Provider {
+  contactEmail String?
+  createdAt    DateTime    @default(now())
+  id           String      @id @default(cuid())
+  mediaItem    MediaItem?  @relation(name: "MediaItemOnProviders", fields: [mediaItemId], references: [id])
+  mediaItemId  String?
+  mediaItems   MediaItem[] @relation(name: "MediaItemsOnProvider")
+  name         String?
+  submission   Submission? @relation(fields: [submissionId], references: [id])
+  submissionId String?
+  updatedAt    DateTime    @updatedAt
+  verified     Boolean?
+}
+
+model Author {
+  avatarUrl   String?
+  createdAt   DateTime    @default(now())
+  email       String?     @unique
+  id          String      @id @default(cuid())
+  mediaItem   MediaItem?  @relation(name: "AuthorsOnMediaItem", fields: [mediaItemId], references: [id])
+  mediaItemId String?
+  mediaItems  MediaItem[] @relation(name: "AuthorOnMediaItems")
+  name        String?
+  org         String?
+  updatedAt   DateTime    @updatedAt
+}
+
+model Reaction {
+  createdAt   DateTime          @default(now())
+  id          String            @id @default(cuid())
+  kind        EnumReactionKind?
+  mediaItem   MediaItem?        @relation(fields: [mediaItemId], references: [id])
+  mediaItemId String?
+  updatedAt   DateTime          @updatedAt
+  userId      String?
+}
+
+model MediaItemTaxonomy {
+  createdAt   DateTime   @default(now())
+  id          String     @id @default(cuid())
+  mediaItem   MediaItem? @relation(fields: [mediaItemId], references: [id])
+  mediaItemId String?
+  taxonomy    Taxonomy?  @relation(fields: [taxonomyId], references: [id])
+  taxonomyId  String?
+  updatedAt   DateTime   @updatedAt
+}
+
+model MediaItem {
+  author              Author?                  @relation(name: "AuthorOnMediaItems", fields: [authorId], references: [id])
+  authorId            String?
+  authors             Author[]                 @relation(name: "AuthorsOnMediaItem")
+  body                Json?
+  comments            Comment[]
+  createdAt           DateTime                 @default(now())
+  eventMetas          EventMeta[]
+  id                  String                   @id @default(cuid())
+  language            String?
+  mediaAssets         MediaAsset[]
+  mediaItemTaxonomies MediaItemTaxonomy[]
+  podcastMetas        PodcastMeta[]
+  provider            Provider?                @relation(name: "MediaItemsOnProvider", fields: [providerId], references: [id])
+  providerId          String?
+  providers           Provider[]               @relation(name: "MediaItemOnProviders")
+  publishedAt         DateTime?
+  reactions           Reaction[]
+  reportMetas         ReportMeta[]
+  slug                String?                  @unique
+  status              EnumMediaItemStatus?
+  submissions         Submission[]
+  summary             String?
+  title               String?
+  typeField           EnumMediaItemTypeField?
+  updatedAt           DateTime                 @updatedAt
+  visibility          EnumMediaItemVisibility?
+}
+
+model MediaAsset {
+  bytes       Int?
+  checksum    String?
+  createdAt   DateTime            @default(now())
+  durationSec Int?
+  height      Int?
+  id          String              @id @default(cuid())
+  kind        EnumMediaAssetKind?
+  mediaItem   MediaItem?          @relation(fields: [mediaItemId], references: [id])
+  mediaItemId String?
+  mime        String?
+  storageKey  String?
+  updatedAt   DateTime            @updatedAt
+  url         String?
+  variants    Json?
+  width       Int?
+}
+
+model Submission {
+  createdAt   DateTime             @default(now())
+  id          String               @id @default(cuid())
+  mediaItem   MediaItem?           @relation(fields: [mediaItemId], references: [id])
+  mediaItemId String?
+  notes       String?
+  providers   Provider[]
+  reviewerId  String?
+  state       EnumSubmissionState?
+  updatedAt   DateTime             @updatedAt
+}
+
+model Taxonomy {
+  createdAt           DateTime            @default(now())
+  id                  String              @id @default(cuid())
+  key                 String?             @unique
+  kind                EnumTaxonomyKind?
+  label               String?
+  mediaItemTaxonomies MediaItemTaxonomy[]
+  updatedAt           DateTime            @updatedAt
+}
+
+model PodcastMeta {
+  createdAt   DateTime   @default(now())
+  episodeNo   Int?
+  id          String     @id @default(cuid())
+  mediaItem   MediaItem? @relation(fields: [mediaItemId], references: [id])
+  mediaItemId String?
+  rssGuid     String?
+  updatedAt   DateTime   @updatedAt
+}
+
+model ReportMeta {
+  createdAt   DateTime   @default(now())
+  fileSizeMb  Float?
+  id          String     @id @default(cuid())
+  mediaItem   MediaItem? @relation(fields: [mediaItemId], references: [id])
+  mediaItemId String?
+  pages       Int?
+  updatedAt   DateTime   @updatedAt
+}
+
+model AuditLog {
+  action    String?
+  actorId   String?
+  at        DateTime?
+  createdAt DateTime  @default(now())
+  diff      Json?
+  entity    String?
+  entityId  String?
+  id        String    @id @default(cuid())
+  updatedAt DateTime  @updatedAt
+}
+
+model EventMeta {
+  createdAt   DateTime   @default(now())
+  endAt       DateTime?
+  id          String     @id @default(cuid())
+  mediaItem   MediaItem? @relation(fields: [mediaItemId], references: [id])
+  mediaItemId String?
+  regUrl      String?
+  startAt     DateTime?
+  updatedAt   DateTime   @updatedAt
+  venue       String?
+}
+
+model Comment {
+  body        String?
+  createdAt   DateTime           @default(now())
+  id          String             @id @default(cuid())
+  mediaItem   MediaItem?         @relation(fields: [mediaItemId], references: [id])
+  mediaItemId String?
+  parentId    String?
+  status      EnumCommentStatus?
+  updatedAt   DateTime           @updatedAt
+  userId      String?
+}
+
+enum EnumReactionKind {
+  Like
+  Save
+  Bookmark
+}
+
+enum EnumMediaItemStatus {
+  Draft
+  InReview
+  Published
+  Archived
+}
+
+enum EnumMediaItemTypeField {
+  News
+  Blog
+  Video
+  Podcast
+  Event
+  Report
+  Toolkit
+  Infographic
+  CaseStudy
+  Tool
+  Announcement
+}
+
+enum EnumMediaItemVisibility {
+  Public
+  Private
+}
+
+enum EnumMediaAssetKind {
+  Image
+  Video
+  Audio
+  Pdf
+}
+
+enum EnumSubmissionState {
+  Draft
+  Submitted
+  Approved
+  Rejected
+}
+
+enum EnumTaxonomyKind {
+  Domain
+  BusinessStage
+  Format
+  Popularity
+}
+
+enum EnumCommentStatus {
+  Visible
+  Hidden
+  Flagged
+}
